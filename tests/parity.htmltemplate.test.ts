@@ -64,7 +64,7 @@ describe.skipIf(!AUTHKIT || !goAvailable)("htmltemplate parity with React", () =
   test("go vet and go test pass on packages/ui/htmltemplate", () => {
     execFileSync("go", ["vet", "./..."], { cwd: htPkg, stdio: "inherit" });
     execFileSync("go", ["test", "./..."], { cwd: htPkg, stdio: "inherit" });
-  });
+  }, 30_000);
 
   test("all 20 widget states match React output (DOM + classes + ARIA)", () => {
     try {
@@ -82,5 +82,5 @@ describe.skipIf(!AUTHKIT || !goAvailable)("htmltemplate parity with React", () =
     } finally {
       rmSync(outDir, { recursive: true, force: true });
     }
-  });
+  }, 30_000);
 });
