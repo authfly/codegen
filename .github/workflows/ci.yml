@@ -16,7 +16,11 @@ jobs:
       - uses: oven-sh/setup-bun@v2
       - uses: actions/checkout@v4
         with: { repository: authfly/authkit, ref: "${{ inputs.authkit_ref || 'main' }}", path: .deps/authkit }
+      - uses: actions/setup-go@v5
+        with: { go-version-file: .deps/authkit/go.mod }
       - name: bundle (syntax + imports)
         run: bun build src/cli.ts --target bun --outdir /tmp/acg >/dev/null
       - name: shared, registry, widgets up to date in authkit
         run: bun src/cli.ts all --check --root .deps/authkit
+      - name: htmltemplate parity tests (20 states vs React)
+        run: AUTHKIT=.deps/authkit bun test

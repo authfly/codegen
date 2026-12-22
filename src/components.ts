@@ -4,10 +4,10 @@
 // components/index.ts, templ in package authfly). Twig, Latte and Jinja2 keep one macro file (macros call each other
 // through _self / the same file), so the component is a generated region inside authfly/components.*, between
 // `codegen:begin <name>` / `codegen:end <name>` comments; the rest of that file stays hand-written.
-import { existsSync, readFileSync, readdirSync, writeFileSync } from "fs";
-import { join } from "path";
+import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "fs";
+import { dirname, join } from "path";
 import type { Component, FieldKind, Parts, Glyph, Heading, Layout, Message, Pill } from "./dsl-components";
-import { camel, partsBodies, partsFiles, fieldBodies, fieldFiles, layoutBodies, layoutJs, glyphBodies, glyphJs, headingBodies, headingJs, messageBodies, messageJs, pillBodies, pillJs } from "./emit/components";
+import { camel, partsBodies, partsFiles, fieldBodies, fieldFiles, layoutBodies, layoutJs, glyphBodies, glyphJs, headingBodies, headingJs, messageBodies, messageJs, pillBodies, pillJs, htmltemplateSurface, htmltemplateMessage, htmltemplatePill, htmltemplateHeading, htmltemplateGlyph, htmltemplateLayout, htmltemplateField, htmltemplateParts, htmltemplateFuncsGo } from "./emit/components";
 
 const specs = join(import.meta.dir, "../specs/components");
 const pascal = (w: string) => w.split("-").map((s) => s[0].toUpperCase() + s.slice(1)).join("");
@@ -86,6 +86,7 @@ templ ${P}(class string, attrs templ.Attributes) {
 	}
 }
 `);
+  o.files.set(`htmltemplate/authfly/${c.name.replace(/-/g, "_")}.html`, `{{- /* ${H} */ -}}\n${htmltemplateSurface(c)}`);
   const reg = region(o, c.name);
   reg("twig/authfly/components.html.twig", `{#- codegen:begin ${c.name}: ${H} -#}`, `{#- codegen:end ${c.name} -#}`,
     `{%- macro ${c.name}(class, attrs, children) -%}
@@ -139,6 +140,7 @@ package authfly
 import "github.com/authfly/authkit/packages/ui/templ/ui/box"
 
 ${b.templ}`);
+  o.files.set(`htmltemplate/authfly/${c.name.replace(/-/g, "_")}.html`, `{{- /* ${H} */ -}}\n${htmltemplateMessage(c)}`);
   serverRegions(o, c.name, b);
 }
 
@@ -164,6 +166,7 @@ package authfly
 import "github.com/authfly/authkit/packages/ui/templ/ui/text"
 
 ${b.templ}`);
+  o.files.set(`htmltemplate/authfly/${c.name.replace(/-/g, "_")}.html`, `{{- /* ${H} */ -}}\n${htmltemplatePill(c)}`);
   serverRegions(o, c.name, b);
 }
 
@@ -192,6 +195,7 @@ package authfly
 import "github.com/authfly/authkit/packages/ui/templ/ui/text"
 
 ${b.templ}`);
+  o.files.set(`htmltemplate/authfly/${c.name.replace(/-/g, "_")}.html`, `{{- /* ${H} */ -}}\n${htmltemplateHeading(c)}`);
   serverRegions(o, c.name, b);
 }
 
@@ -210,6 +214,7 @@ package authfly
 import "github.com/authfly/authkit/packages/ui/templ/ui/icon"
 
 ${b.templ}`);
+  o.files.set(`htmltemplate/authfly/${c.name.replace(/-/g, "_")}.html`, `{{- /* ${H} */ -}}\n${htmltemplateGlyph()}`);
   serverRegions(o, c.name, b);
 }
 
@@ -234,6 +239,7 @@ import (
 )
 
 ${b.templ}`);
+  o.files.set(`htmltemplate/authfly/${c.name}.html`, `{{- /* ${H} */ -}}\n${htmltemplateLayout()}`);
   serverRegions(o, c.name, { twig: b.twig.layout, latte: b.latte.layout, jinja2: b.jinja2.layout });
   serverRegions(o, `${c.name}-prim`, { twig: b.twig.prim, latte: b.latte.prim, jinja2: b.jinja2.prim }, c.name);
 }
@@ -242,6 +248,7 @@ function fieldKind(c: FieldKind, o: Out) {
   const H = head(c.name), b = fieldBodies();
   for (const [rel, body] of Object.entries(fieldFiles()))
     o.files.set(rel, rel.endsWith(".vue") ? hdr("vue", H, body) : rel.endsWith(".svelte") ? hdr("svelte", H, body) : hdr("tsx", H, body));
+  o.files.set(`htmltemplate/authfly/${c.name}.html`, `{{- /* ${H} */ -}}\n${htmltemplateField()}`);
   serverRegions(o, c.name, { twig: b.twig.field, latte: b.latte.field, jinja2: b.jinja2.field });
   serverRegions(o, `${c.name}-hidden`, { twig: b.twig.hidden, latte: b.latte.hidden, jinja2: b.jinja2.hidden }, c.name);
 }
@@ -250,6 +257,8 @@ function partsKind(c: Parts, o: Out) {
   const H = head(c.name), b = partsBodies();
   for (const [rel, body] of Object.entries(partsFiles()))
     o.files.set(rel, rel.endsWith(".vue") ? hdr("vue", H, body) : rel.endsWith(".svelte") ? hdr("svelte", H, body) : hdr("tsx", H, body));
+  o.files.set(`htmltemplate/authfly/${c.name}.html`, `{{- /* ${H} */ -}}\n${htmltemplateParts()}`);
+  o.files.set(`htmltemplate/authfly/funcs.go`, `// ${H}\n${htmltemplateFuncsGo()}`);
   serverRegions(o, c.name, b);
 }
 
@@ -278,7 +287,7 @@ export async function components(root: string, check: boolean): Promise<number> 
     n++;
     if (cur === body) return;
     if (check) { console.error(`components: packages/ui/${rel} ${what}`); bad++; }
-    else { writeFileSync(join(root, "packages/ui", rel), body); console.log(`components: wrote packages/ui/${rel}`); }
+    else { const dst = join(root, "packages/ui", rel); mkdirSync(dirname(dst), { recursive: true }); writeFileSync(dst, body); console.log(`components: wrote packages/ui/${rel}`); }
   };
   for (const [rel, body] of o.files) {
     const p = join(root, "packages/ui", rel);

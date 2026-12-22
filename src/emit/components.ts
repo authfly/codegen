@@ -1357,3 +1357,426 @@ export function partsBodies() {
 {%- endmacro -%}`,
   };
 }
+
+// ---- Go html/template components + FuncMap runtime ----
+
+export function htmltemplateSurface(c: { name: string; tag: string; skin: string }): string {
+  return `{{- define "authfly_${c.name.replace(/-/g, "_")}" -}}
+{{- af_render "authfly_box" (ui8kit_dict "Tag" "${c.tag}" "Class" (af_skin "${camel(c.skin)}" (af_str .Class)) "Attrs" .Attrs "Children" .Children) -}}
+{{- end -}}
+`;
+}
+
+export function htmltemplateMessage(c: Message): string {
+  const n = c.name.replace(/-/g, "_");
+  return `{{- define "authfly_${n}__body" -}}
+{{- if .Icon -}}{{- af_render "authfly_icon" (ui8kit_dict "Name" .Icon) -}}{{- end -}}{{- .Message -}}
+{{- end -}}
+{{- define "authfly_${n}" -}}
+{{- af_render "authfly_box" (ui8kit_dict "Class" (af_skin "${c.skin}" (af_str .Tone)) "Attrs" (af_attrs "role" (af_iff (eq (af_str .Tone) "destructive") "alert" "status") "aria-live" "polite" "data-slot" "${c.name}" "id" .Id "data-testid" .TestId) "Children" (af_render "authfly_${n}__body" .)) -}}
+{{- end -}}
+`;
+}
+
+export function htmltemplatePill(c: Pill): string {
+  const n = c.name.replace(/-/g, "_");
+  const tn = c.tile.name.replace(/-/g, "_");
+  return `{{- define "authfly_${n}" -}}
+{{- af_render "authfly_text" (ui8kit_dict "Tag" "span" "Class" (af_skin "${c.skin}" (af_or (af_str .Variant) "default")) "Attrs" (af_attrs "data-slot" "${c.name}" "data-testid" .TestId) "Children" .Label) -}}
+{{- end -}}
+{{- define "authfly_${tn}" -}}
+{{- af_render "authfly_text" (ui8kit_dict "Tag" "span" "Class" (af_skin "${camel(c.tile.skin)}" (af_or (af_str .Tone) "default")) "Attrs" (af_attrs "data-slot" "${c.tile.name}") "Children" (af_render "authfly_icon" (ui8kit_dict "Name" .Icon "Size" "lg"))) -}}
+{{- end -}}
+`;
+}
+
+export function htmltemplateHeading(c: Heading): string {
+  const n = c.name.replace(/-/g, "_");
+  return `{{- define "authfly_${n}" -}}
+{{- $lv := af_str .Level -}}
+{{- af_render "authfly_text" (ui8kit_dict "Tag" (af_iff (eq $lv "1") "h1" "h2") "Class" (af_text (af_iff (eq $lv "1") "title" "subtitle")) "Attrs" (af_attrs "id" .Id "role" .Role) "Children" .Title) -}}
+{{- end -}}
+`;
+}
+
+export function htmltemplateGlyph(): string {
+  return `{{- define "authfly_icon__svg" -}}
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="100%" height="100%" aria-hidden="true" focusable="false">{{af_lucide (af_str .Name)}}</svg>
+{{- end -}}
+{{- define "authfly_icon" -}}
+{{- ui8kit_render "icon" (ui8kit_dict "Size" (af_or (af_str .Size) "sm") "Class" (af_str .Class) "Label" (af_str .Label) "Attrs" (af_attrs "data-lucide" (af_str .Name)) "Children" (af_render "authfly_icon__svg" .)) -}}
+{{- end -}}
+`;
+}
+
+export function htmltemplateLayout(): string {
+  return `{{- define "authfly_box" -}}
+{{- ui8kit_render "box" (ui8kit_dict "Tag" (af_str .Tag) "Class" (af_str .Class) "Attrs" (af_attrs .Attrs) "Children" .Children) -}}
+{{- end -}}
+{{- define "authfly_text" -}}
+{{- ui8kit_render "text" (ui8kit_dict "Tag" (af_str .Tag) "Class" (af_str .Class) "Attrs" (af_attrs .Attrs) "Children" .Children) -}}
+{{- end -}}
+{{- define "authfly_stack" -}}
+{{- af_render "authfly_box" (ui8kit_dict "Class" (af_cn "flex flex-col" (af_gap (af_str .Gap) "4") (af_align (af_str .Align) "stretch") (af_justify (af_str .Justify)) (af_str .Class)) "Attrs" .Attrs "Children" .Children) -}}
+{{- end -}}
+{{- define "authfly_group" -}}
+{{- af_render "authfly_box" (ui8kit_dict "Class" (af_cn "flex min-w-0" (af_gap (af_str .Gap) "2") (af_align (af_str .Align) "center") (af_justify (af_str .Justify)) (af_str .Class)) "Attrs" .Attrs "Children" .Children) -}}
+{{- end -}}
+{{- define "authfly_form" -}}
+{{- ui8kit_render "form" (ui8kit_dict "Action" (af_str .Action) "Method" "post" "Class" (af_cn "grid gap-4" (af_str .Class)) "Attrs" (af_attrs .Attrs) "Children" .Children) -}}
+{{- end -}}
+`;
+}
+
+export function htmltemplateField(): string {
+  return `{{- define "authfly_hidden" -}}
+{{- ui8kit_render "input" (ui8kit_dict "Type" "hidden" "Name" (af_str .Name) "Value" (af_str .Value)) -}}
+{{- end -}}
+{{- define "authfly_field__body" -}}
+{{- $for := af_str .For -}}
+{{- $hint := af_str .Hint -}}
+{{- $err := af_str .Error -}}
+{{- $ferr := af_str .FormError -}}
+{{- $hintId := af_iff $hint (af_cat $for "-hint") "" -}}
+{{- $errId := af_iff $err (af_cat $for "-error") "" -}}
+{{- $desc := af_describe (af_str .Describe) $hintId $errId $ferr -}}
+{{- $inv := af_iff (af_or $err $ferr) "true" "" -}}
+{{- $inAttrs := af_merge (af_attrs (af_prop .Input "Attrs")) (af_attrs "data-testid" "field") -}}
+{{- $wired := af_merge (af_attrs .Input) (ui8kit_dict "ID" $for "Class" (af_skin "input") "AriaDescribedBy" $desc "AriaInvalid" $inv "Attrs" $inAttrs) -}}
+{{- $ctl := ui8kit_render "input" $wired -}}
+{{- if .Suffix -}}{{- $ctl = af_render "authfly_group" (ui8kit_dict "Gap" "2" "Children" (af_html $ctl .Suffix)) -}}{{- end -}}
+{{- ui8kit_render "label" (ui8kit_dict "For" $for "Class" (af_skin "label") "Children" (af_str .Label)) -}}
+{{- $ctl -}}
+{{- if $hintId -}}{{- af_render "authfly_text" (ui8kit_dict "Class" (af_text "hint") "Attrs" (af_attrs "id" $hintId) "Children" $hint) -}}{{- end -}}
+{{- if $errId -}}{{- af_render "authfly_text" (ui8kit_dict "Class" "text-xs font-semibold text-destructive" "Attrs" (af_attrs "id" $errId) "Children" $err) -}}{{- end -}}
+{{- end -}}
+{{- define "authfly_field" -}}
+{{- af_render "authfly_box" (ui8kit_dict "Class" "flex min-w-0 flex-col gap-2" "Children" (af_render "authfly_field__body" .)) -}}
+{{- end -}}
+`;
+}
+
+export function htmltemplateParts(): string {
+  return `{{- define "authfly_head__body" -}}
+{{- af_render "authfly_title" (ui8kit_dict "Level" 1 "Id" (af_cat (af_str .Id) "-title") "Title" (af_str .Title)) -}}
+{{- af_render "authfly_text" (ui8kit_dict "Class" (af_text "muted") "Children" (af_str .Lead)) -}}
+{{- if .Extra -}}{{- .Extra -}}{{- end -}}
+{{- end -}}
+{{- define "authfly_head" -}}
+{{- af_render "authfly_stack" (ui8kit_dict "Gap" "2" "Align" (af_or (af_str .Align) "start") "Attrs" (af_attrs "role" (af_str .Role)) "Children" (af_render "authfly_head__body" .)) -}}
+{{- end -}}
+{{- define "authfly_messages" -}}
+{{- if .Error -}}{{- af_render "authfly_alert" (ui8kit_dict "Tone" "destructive" "Icon" "circle-alert" "Id" (af_cat (af_str .Id) "-error") "TestId" "authfly-error" "Message" (af_str .Error)) -}}{{- end -}}
+{{- if .Info -}}{{- af_render "authfly_alert" (ui8kit_dict "Tone" "default" "Icon" "info" "Id" "" "TestId" "authfly-info" "Message" (af_str .Info)) -}}{{- end -}}
+{{- end -}}
+{{- define "authfly_link" -}}
+{{- ui8kit_render "link" (ui8kit_dict "Href" (af_str .Href) "Class" (af_str .Class) "Attrs" (af_attrs "data-testid" (af_str .TestId)) "Children" (af_str .Label)) -}}
+{{- end -}}
+{{- define "authfly_button" -}}
+{{- ui8kit_render "button" (ui8kit_dict "Href" (af_str .Href) "Type" (af_str .Type) "Class" (af_str .Class) "Attrs" (af_attrs .Attrs) "Children" .Children) -}}
+{{- end -}}
+`;
+}
+
+export function htmltemplateFuncsGo(): string {
+  return `package authfly
+
+import (
+	"embed"
+	"fmt"
+	"html"
+	"html/template"
+	"maps"
+	"reflect"
+	"strings"
+
+	ui "github.com/authfly/authkit/packages/ui/htmltemplate/ui"
+	uiutils "github.com/authfly/authkit/packages/ui/htmltemplate/utils"
+)
+
+//go:embed *.html
+var Templates embed.FS
+
+var parsed *template.Template
+
+func init() {
+	parsed = template.Must(Parse(template.New("authfly").Funcs(Funcs())))
+}
+
+// Parse parses all embedded Authfly component and widget templates into t.
+func Parse(t *template.Template) (*template.Template, error) {
+	return t.ParseFS(Templates, "*.html")
+}
+
+// Render executes one named Authfly template (component or widget) and returns trusted HTML.
+func Render(name string, data any) (template.HTML, error) {
+	var b strings.Builder
+	if err := parsed.ExecuteTemplate(&b, name, data); err != nil {
+		return "", err
+	}
+	return template.HTML(b.String()), nil
+}
+
+// Typed widget renderers (same prop structs as templ, returning template.HTML).
+func AuthflySignIn(p AuthflySignInProps) (template.HTML, error)   { return Render("authfly_sign_in", p) }
+func AuthflySignUp(p AuthflySignUpProps) (template.HTML, error)   { return Render("authfly_sign_up", p) }
+func AuthflyRequest(p AuthflyRequestProps) (template.HTML, error) { return Render("authfly_request", p) }
+func AuthflyNotice(p AuthflyNoticeProps) (template.HTML, error)   { return Render("authfly_notice", p) }
+func AuthflyConsent(p AuthflyConsentProps) (template.HTML, error) { return Render("authfly_consent", p) }
+func AuthflyAccount(p AuthflyAccountProps) (template.HTML, error) { return Render("authfly_account", p) }
+
+// Funcs returns a template.FuncMap combining ui.Funcs() with the Authfly template helpers.
+func Funcs() template.FuncMap {
+	m := template.FuncMap{}
+	maps.Copy(m, ui.Funcs())
+	m["af_render"] = Render
+	m["af_skin"] = afSkin
+	m["af_text"] = afText
+	m["af_gap"] = func(v, def string) string { return gapCls[or(v, def)] }
+	m["af_align"] = func(v, def string) string { return alignCls[or(v, def)] }
+	m["af_justify"] = func(v string) string { return justifyCls[v] }
+	m["af_cn"] = uiutils.Cn
+	m["af_lucide"] = func(name string) template.HTML { return template.HTML(lucideInner(name)) }
+	m["af_attrs"] = afAttrs
+	m["af_merge"] = afMerge
+	m["af_describe"] = describe
+	m["af_err_id"] = errorID
+	m["af_invalid"] = invalidIf
+	m["af_landmark"] = afLandmark
+	m["af_str"] = Str
+	m["af_bool"] = Bool
+	m["af_lab"] = Lab
+	m["af_items"] = Items
+	m["af_prop"] = afProp
+	m["af_with"] = afWith
+	m["af_or"] = or
+	m["af_cat"] = afCat
+	m["af_iff"] = afIff
+	m["af_html"] = afHTML
+	return m
+}
+
+func afSkin(name string, args ...string) string {
+	switch name {
+	case "button":
+		variant := "default"
+		var extra []string
+		if len(args) > 0 {
+			variant = or(args[0], "default")
+			extra = args[1:]
+		}
+		return ButtonSkin(variant, extra...)
+	case "badge":
+		variant := "default"
+		var extra []string
+		if len(args) > 0 {
+			variant = or(args[0], "default")
+			extra = args[1:]
+		}
+		return BadgeSkin(variant, extra...)
+	case "alert":
+		tone := ""
+		var extra []string
+		if len(args) > 0 {
+			tone = args[0]
+			extra = args[1:]
+		}
+		return AlertSkin(tone, extra...)
+	case "iconBadge":
+		tone := ""
+		var extra []string
+		if len(args) > 0 {
+			tone = args[0]
+			extra = args[1:]
+		}
+		return IconBadgeSkin(tone, extra...)
+	default:
+		return skin(name, "", args)
+	}
+}
+
+func afText(role string) string {
+	switch role {
+	case "title":
+		return TextTitle
+	case "subtitle":
+		return TextSubtitle
+	case "muted":
+		return TextMuted
+	case "hint":
+		return TextHint
+	default:
+		return ""
+	}
+}
+
+func afAttrs(args ...any) map[string]any {
+	out := map[string]any{}
+	if len(args) == 1 {
+		if m, ok := args[0].(map[string]any); ok {
+			for k, v := range m {
+				if v == nil {
+					continue
+				}
+				if s, ok := v.(string); ok && s == "" {
+					continue
+				}
+				out[k] = v
+			}
+		}
+		return out
+	}
+	for i := 0; i+1 < len(args); i += 2 {
+		k := Str(args[i])
+		v := args[i+1]
+		if k == "" || v == nil {
+			continue
+		}
+		if s, ok := v.(string); ok && s == "" {
+			continue
+		}
+		out[k] = v
+	}
+	return out
+}
+
+func afMerge(mapsIn ...map[string]any) map[string]any {
+	out := map[string]any{}
+	for _, m := range mapsIn {
+		for k, v := range m {
+			if v == nil {
+				continue
+			}
+			if s, ok := v.(string); ok && s == "" {
+				continue
+			}
+			out[k] = v
+		}
+	}
+	return out
+}
+
+func afLandmark(id, landmarkLabel string, kv ...any) map[string]any {
+	m := afAttrs(kv...)
+	if landmarkLabel != "" {
+		m["aria-label"] = landmarkLabel
+	} else {
+		m["aria-labelledby"] = id + "-title"
+	}
+	return m
+}
+
+func afProp(obj any, key string, def ...any) any {
+	var val any
+	var found bool
+	switch m := obj.(type) {
+	case nil:
+	case map[string]any:
+		if v, ok := m[key]; ok {
+			val, found = v, true
+		} else {
+			for k, v := range m {
+				if strings.EqualFold(k, key) {
+					val, found = v, true
+					break
+				}
+			}
+		}
+	case map[string]string:
+		if v, ok := m[key]; ok {
+			val, found = v, true
+		} else {
+			for k, v := range m {
+				if strings.EqualFold(k, key) {
+					val, found = v, true
+					break
+				}
+			}
+		}
+	default:
+		rv := reflect.ValueOf(obj)
+		for rv.Kind() == reflect.Pointer {
+			if rv.IsNil() {
+				break
+			}
+			rv = rv.Elem()
+		}
+		if rv.Kind() == reflect.Struct {
+			rt := rv.Type()
+			for i := 0; i < rt.NumField(); i++ {
+				f := rt.Field(i)
+				if f.IsExported() && strings.EqualFold(f.Name, key) {
+					val, found = rv.Field(i).Interface(), true
+					break
+				}
+			}
+		}
+	}
+	if !found || val == nil {
+		if len(def) > 0 {
+			return def[0]
+		}
+		return ""
+	}
+	if s, ok := val.(string); ok && s == "" && len(def) > 0 {
+		return def[0]
+	}
+	return val
+}
+
+func afWith(ctx map[string]any, key string, val any) map[string]any {
+	out := make(map[string]any, len(ctx)+1)
+	maps.Copy(out, ctx)
+	out[key] = val
+	return out
+}
+
+func afCat(parts ...any) string {
+	var b strings.Builder
+	for _, p := range parts {
+		b.WriteString(Str(p))
+	}
+	return b.String()
+}
+
+func afTruthy(v any) bool {
+	switch t := v.(type) {
+	case nil:
+		return false
+	case bool:
+		return t
+	case string:
+		return t != ""
+	case template.HTML:
+		return t != ""
+	case int:
+		return t != 0
+	case float64:
+		return t != 0
+	default:
+		return fmt.Sprint(t) != ""
+	}
+}
+
+func afIff(cond any, a, b any) any {
+	if afTruthy(cond) {
+		return a
+	}
+	return b
+}
+
+func afHTML(parts ...any) template.HTML {
+	var b strings.Builder
+	for _, p := range parts {
+		switch t := p.(type) {
+		case nil:
+		case template.HTML:
+			b.WriteString(string(t))
+		default:
+			b.WriteString(html.EscapeString(Str(t)))
+		}
+	}
+	return template.HTML(b.String())
+}
+`;
+}

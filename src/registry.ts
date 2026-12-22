@@ -13,11 +13,13 @@ import { join, relative } from "path";
 
 let root = "";
 const VERSION = "3.3.0";
-const RUNTIMES = ["react", "vue", "svelte", "solid", "webcomponent", "templ", "twig", "latte", "jinja2"] as const;
+const VERSIONS: Partial<Record<Rt, string>> = { htmltemplate: "3.7.1" };
+const RUNTIMES = ["react", "vue", "svelte", "solid", "webcomponent", "templ", "htmltemplate", "twig", "latte", "jinja2"] as const;
 type Rt = (typeof RUNTIMES)[number];
 const WIDGETS = ["sign-in", "sign-up", "request", "notice", "consent", "account"];
 const JS = new Set<Rt>(["react", "vue", "svelte", "solid", "webcomponent"]);
-const base = (rt: Rt) => `https://unpkg.com/@ui8kit/registry@${VERSION}/r/${rt}`;
+const versionOf = (rt: Rt) => VERSIONS[rt] ?? VERSION;
+const base = (rt: Rt) => `https://unpkg.com/@ui8kit/registry@${versionOf(rt)}/r/${rt}`;
 
 function walk(dir: string): string[] {
   if (!existsSync(dir)) return [];
@@ -55,6 +57,11 @@ function layout(rt: Rt): Record<string, { type: string; files: string[]; desc: s
     items["authfly-components"] = { type: "registry:composite", desc: "Authfly middle layer (templ source + generated Go).",
       files: ["authfly/components.templ", "authfly/components_templ.go",
         ...ls("authfly").filter((f) => /\/[a-z_]+(\.templ|_templ\.go)$/.test(f) && !/\/(components|blocks|authfly_[a-z_]+)(\.templ|_templ\.go)$/.test(f))] };
+  } else if (rt === "htmltemplate") {
+    items["authfly-lib"] = { type: "registry:lib", desc: "Authfly skin (generated recipe tables + wrappers), Lucide glyph data, widget props and FuncMap runtime.",
+      files: ["authfly/funcs.go", "authfly/lucide_icons.go", "authfly/props.go", "authfly/skin.go", "authfly/skin_recipes_gen.go"] };
+    items["authfly-components"] = { type: "registry:composite", desc: "Authfly middle layer (Go html/template {{define}} blocks).",
+      files: ls("authfly").filter((f) => /\/[a-z_]+\.html$/.test(f) && !/\/authfly_[a-z_]+\.html$/.test(f)) };
   } else {
     const libDir = rt === "jinja2" ? "authfly_jinja" : "src";
     items["authfly-lib"] = { type: "registry:lib", desc: "Authfly skin (generated recipe tables + wrappers), Lucide glyph data and the template extension.",
@@ -62,10 +69,12 @@ function layout(rt: Rt): Record<string, { type: string; files: string[]; desc: s
     items["authfly-components"] = { type: "registry:composite", desc: "Authfly middle layer macros: Card, Field, Alert, Badge, LucideIcon, layout.",
       files: ls("authfly") };
   }
-  if (rt === "webcomponent" || rt === "templ") {
+  if (rt === "webcomponent" || rt === "templ" || rt === "htmltemplate") {
     items["authfly-widgets"] = { type: "registry:block", desc: "The 6 Authfly widgets (one source file in this runtime) + their types.",
       files: rt === "templ"
         ? ["authfly/blocks.templ", "authfly/blocks_templ.go", ...ls("authfly").filter((f) => /\/authfly_[a-z_]+(\.templ|_templ\.go)$/.test(f))]
+        : rt === "htmltemplate"
+          ? ls("authfly").filter((f) => /\/authfly_[a-z_]+\.html$/.test(f))
         : ["src/blocks/widgets.ts", ...WIDGETS.flatMap((w) => [`src/blocks/authfly-${w}.ts`, `src/blocks/authfly-${w}.types.ts`]).filter((f) => existsSync(join(pkg, f)))] };
   } else {
     for (const w of WIDGETS) items[`authfly-${w}`] = { type: "registry:block", desc: `Authfly ${w} widget${JS.has(rt) ? " + its types" : ""}.`, files: widgetFiles(w) };
@@ -78,7 +87,9 @@ function layout(rt: Rt): Record<string, { type: string; files: string[]; desc: s
 
 /** UI8Kit bricks a file uses: ui/<brick>/ in an import, include or Go import path. */
 function bricks(text: string): string[] {
-  return [...new Set([...text.matchAll(/(?:(?<!packages)\/|["'])ui\/([a-z][a-z0-9-]*)[\/"]/g)].map((m) => m[1]))];
+  const byPath = [...text.matchAll(/(?:(?<!packages)\/|["'])ui\/([a-z][a-z0-9-]*)[\/"]/g)].map((m) => m[1]);
+  const byRender = [...text.matchAll(/ui8kit_render\s+"([a-z][a-z0-9-]*)"/g)].map((m) => m[1]);
+  return [...new Set([...byPath, ...byRender])];
 }
 
 function manifest(rt: Rt): string {
@@ -104,7 +115,7 @@ function manifest(rt: Rt): string {
   const out = {
     $schema: "https://ui8kit.com/schema/registry.json",
     name: "authfly", homepage: "https://github.com/authfly/authkit",
-    meta: { primitives: { registry: "@ui8kit/registry", version: VERSION, runtime: rt, url: base(rt) },
+    meta: { primitives: { registry: "@ui8kit/registry", version: versionOf(rt), runtime: rt, url: base(rt) },
       source: `packages/ui/${rt}`, generatedBy: "authfly/codegen (registry)" },
     items,
   };
