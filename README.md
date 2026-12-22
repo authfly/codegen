@@ -7,7 +7,7 @@ Same approach as [ui8kit/codegen](https://github.com/ui8kit/codegen) (one typed 
 parity tests), one level up: ui8kit/codegen generates the primitives (Box, Button, Input, …, published as
 `@ui8kit/registry`); this repo generates what Authfly builds from them. Primitives are never copied here: generated
 code imports them from the target's `ui/` folder, and the brand registry lists them as pinned URLs of
-`@ui8kit/registry@3.3.0`.
+`@ui8kit/registry@3.7.1`.
 
 | command | source | output (in an [authfly/authkit](https://github.com/authfly/authkit) checkout) |
 | --- | --- | --- |

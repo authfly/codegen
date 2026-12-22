@@ -7,19 +7,17 @@
 //   authfly-widgets     registry:block      webcomponent + htmltemplate: all 6 widgets grouped in one block item
 //   authfly             registry:block      JS runtimes: the package entry (authfly.ts; webcomponent also define.ts)
 // UI8Kit primitives are never copied: every item lists the bricks its files import as pinned URLs of
-// @ui8kit/registry@3.3.0 (the version in every ui8kit.lock.json), and the manifest carries meta.primitives.
+// @ui8kit/registry@3.7.1 (the version in every ui8kit.lock.json), and the manifest carries meta.primitives.
 import { existsSync, readFileSync, writeFileSync, mkdirSync, readdirSync, statSync } from "fs";
 import { join, relative } from "path";
 
 let root = "";
-const VERSION = "3.3.0";
-const VERSIONS: Partial<Record<Rt, string>> = { htmltemplate: "3.7.1" };
+const VERSION = "3.7.1";
 const RUNTIMES = ["react", "vue", "svelte", "solid", "webcomponent", "htmltemplate", "twig", "latte", "jinja2"] as const;
 type Rt = (typeof RUNTIMES)[number];
 const WIDGETS = ["sign-in", "sign-up", "request", "notice", "consent", "account"];
 const JS = new Set<Rt>(["react", "vue", "svelte", "solid", "webcomponent"]);
-const versionOf = (rt: Rt) => VERSIONS[rt] ?? VERSION;
-const base = (rt: Rt) => `https://unpkg.com/@ui8kit/registry@${versionOf(rt)}/r/${rt}`;
+const base = (rt: Rt) => `https://unpkg.com/@ui8kit/registry@${VERSION}/r/${rt}`;
 
 function walk(dir: string): string[] {
   if (!existsSync(dir)) return [];
@@ -107,7 +105,7 @@ function manifest(rt: Rt): string {
   const out = {
     $schema: "https://ui8kit.com/schema/registry.json",
     name: "authfly", homepage: "https://github.com/authfly/authkit",
-    meta: { primitives: { registry: "@ui8kit/registry", version: versionOf(rt), runtime: rt, url: base(rt) },
+    meta: { primitives: { registry: "@ui8kit/registry", version: VERSION, runtime: rt, url: base(rt) },
       source: `packages/ui/${rt}`, generatedBy: "authfly/codegen (registry)" },
     items,
   };
