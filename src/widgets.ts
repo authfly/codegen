@@ -5,7 +5,6 @@ import type { Widget } from "./dsl";
 import { emitJs } from "./emit/js";
 import { emitWc } from "./emit/wc";
 import { emitServer } from "./emit/server";
-import { emitTempl } from "./emit/templ";
 import { emitHtmlTemplate } from "./emit/htmltemplate";
 
 const specs = join(import.meta.dir, "../specs/widgets");
@@ -22,7 +21,6 @@ export async function widgetFiles(): Promise<Map<string, string>> {
     out.set(`vue/src/blocks/Authfly${P}.vue`, emitJs("vue", w));
     out.set(`svelte/src/blocks/Authfly${P}.svelte`, emitJs("svelte", w));
     out.set(`webcomponent/src/blocks/authfly-${w.name}.ts`, emitWc(w));
-    out.set(`templ/authfly/authfly_${w.name.replace(/-/g, "_")}.templ`, emitTempl(w));
     out.set(`htmltemplate/authfly/authfly_${w.name.replace(/-/g, "_")}.html`, emitHtmlTemplate(w));
     out.set(`twig/blocks/authfly-${w.name}.html.twig`, emitServer("twig", w));
     out.set(`latte/blocks/authfly-${w.name}.latte`, emitServer("latte", w));

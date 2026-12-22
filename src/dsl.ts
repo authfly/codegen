@@ -21,9 +21,9 @@ export const lit = (v: string): E => ({ k: "lit", v });
 export const eq = (a: E, v: string): E => ({ k: "eq", a, v });
 export const iff = (c: E, a: E | string, b: E | string): E => ({ k: "iff", c, a: ex(a), b: ex(b) });
 export const cat = (...parts: (E | string)[]): E => ({ k: "cat", parts: parts.map(ex) });
-/** a ?? v (an optional label in JS targets; templ/server lookups already default to ''). */
+/** a ?? v (an optional label in JS targets; htmltemplate/server lookups already default to ''). */
 export const orv = (a: E, v: string): E => ({ k: "or", a, v });
-/** A widget-level local (Widget.lets): a named local in React, templ and the server targets, inlined elsewhere. */
+/** A widget-level local (Widget.lets): a named local in React, htmltemplate and the server targets, inlined elsewhere. */
 export const local = (n: string): E => ({ k: "let", n });
 export const ex = (v: E | string): E => (typeof v === "string" ? lit(v) : v);
 

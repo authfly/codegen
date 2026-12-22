@@ -1,7 +1,7 @@
 // components: specs/components/*.def.ts -> the Authfly middle layer in the 9 targets of an authkit checkout.
 //   authfly-codegen components [--check] --root <authkit>
-// React, Solid, Vue, Svelte, Web Components and templ get one generated file per component (WC re-exported from
-// components/index.ts, templ in package authfly). Twig, Latte and Jinja2 keep one macro file (macros call each other
+// React, Solid, Vue, Svelte, Web Components and htmltemplate get one generated file per component (WC re-exported from
+// components/index.ts, htmltemplate in authfly/*.html). Twig, Latte and Jinja2 keep one macro file (macros call each other
 // through _self / the same file), so the component is a generated region inside authfly/components.*, between
 // `codegen:begin <name>` / `codegen:end <name>` comments; the rest of that file stays hand-written.
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "fs";
@@ -74,18 +74,6 @@ export function ${c.name}(props: BoxElementProps, children: Children): Element {
   return renderBox({ tag, ...rest, class: ${sk}(className) }, children);
 }
 `);
-  o.files.set(`templ/authfly/${c.name.replace(/-/g, "_")}.templ`, `// ${H}
-// ${P}: the widget surface, a <${t}> landmark (the Box primitive) with the ${c.skin} skin.
-package authfly
-
-import "github.com/authfly/authkit/packages/ui/templ/ui/box"
-
-templ ${P}(class string, attrs templ.Attributes) {
-	@box.Box(box.BoxProps{Tag: "${t}", Class: ${P}Skin(class), Attrs: attrs}) {
-		{ children... }
-	}
-}
-`);
   o.files.set(`htmltemplate/authfly/${c.name.replace(/-/g, "_")}.html`, `{{- /* ${H} */ -}}\n${htmltemplateSurface(c)}`);
   const reg = region(o, c.name);
   reg("twig/authfly/components.html.twig", `{#- codegen:begin ${c.name}: ${H} -#}`, `{#- codegen:end ${c.name} -#}`,
@@ -134,12 +122,6 @@ import { ${sk}, type Tone } from "../skin/skin";
 import { lucideIcon } from "./lucide-icon";
 
 ${b.wc}`);
-  o.files.set(`templ/authfly/${c.name.replace(/-/g, "_")}.templ`, `// ${H}
-package authfly
-
-import "github.com/authfly/authkit/packages/ui/templ/ui/box"
-
-${b.templ}`);
   o.files.set(`htmltemplate/authfly/${c.name.replace(/-/g, "_")}.html`, `{{- /* ${H} */ -}}\n${htmltemplateMessage(c)}`);
   serverRegions(o, c.name, b);
 }
@@ -160,12 +142,6 @@ import { ${sk}, ${tsk}, type BadgeVariant } from "../skin/skin";
 import { lucideIcon } from "./lucide-icon";
 
 ${b.wc}`);
-  o.files.set(`templ/authfly/${c.name.replace(/-/g, "_")}.templ`, `// ${H}
-package authfly
-
-import "github.com/authfly/authkit/packages/ui/templ/ui/text"
-
-${b.templ}`);
   o.files.set(`htmltemplate/authfly/${c.name.replace(/-/g, "_")}.html`, `{{- /* ${H} */ -}}\n${htmltemplatePill(c)}`);
   serverRegions(o, c.name, b);
 }
@@ -189,12 +165,6 @@ import { cn } from "../utils";
 import { textSkin } from "../skin/skin";
 
 ${b.wc}`);
-  o.files.set(`templ/authfly/${c.name.replace(/-/g, "_")}.templ`, `// ${H}
-package authfly
-
-import "github.com/authfly/authkit/packages/ui/templ/ui/text"
-
-${b.templ}`);
   o.files.set(`htmltemplate/authfly/${c.name.replace(/-/g, "_")}.html`, `{{- /* ${H} */ -}}\n${htmltemplateHeading(c)}`);
   serverRegions(o, c.name, b);
 }
@@ -208,12 +178,6 @@ import type { IconSize } from "../ui/icon/icon.shared";
 import { LUCIDE } from "./lucide-icons";
 
 ${b.wc}`);
-  o.files.set(`templ/authfly/${c.name.replace(/-/g, "_")}.templ`, `// ${H}
-package authfly
-
-import "github.com/authfly/authkit/packages/ui/templ/ui/icon"
-
-${b.templ}`);
   o.files.set(`htmltemplate/authfly/${c.name.replace(/-/g, "_")}.html`, `{{- /* ${H} */ -}}\n${htmltemplateGlyph()}`);
   serverRegions(o, c.name, b);
 }
@@ -230,15 +194,6 @@ import { renderForm } from "../ui/form/form.wc";
 import { cn } from "../utils";
 
 ${b.wc}`);
-  o.files.set(`templ/authfly/${c.name}.templ`, `// ${H}
-package authfly
-
-import (
-\t"github.com/authfly/authkit/packages/ui/templ/ui/box"
-\t"github.com/authfly/authkit/packages/ui/templ/ui/form"
-)
-
-${b.templ}`);
   o.files.set(`htmltemplate/authfly/${c.name}.html`, `{{- /* ${H} */ -}}\n${htmltemplateLayout()}`);
   serverRegions(o, c.name, { twig: b.twig.layout, latte: b.latte.layout, jinja2: b.jinja2.layout });
   serverRegions(o, `${c.name}-prim`, { twig: b.twig.prim, latte: b.latte.prim, jinja2: b.jinja2.prim }, c.name);

@@ -17,10 +17,10 @@ export type Glyph = { kind: "glyph"; name: string; prim: "icon"; macro?: string 
 export type Layout = { kind: "layout"; name: string };
 /** field: Field (label + control + hint + error; aria-describedby = own ids + hint + field error + form error,
  * aria-invalid when the field or the form shows an error), the form-level error context (React/Solid context, Vue
- * injection key, Svelte context) and Hidden (value always emitted; templ also TextInput, the wired Input). */
+ * injection key, Svelte context) and Hidden (value always emitted). */
 export type FieldKind = { kind: "field"; name: string };
 /** parts: the shared widget parts over the middle layer: WidgetHead (head), Messages (error / info alerts), the
- * landmark / error-id / control / submit helpers (React, Solid, WC _parts; templ blocks.templ authLink, buttonLink,
+ * landmark / error-id / control / submit helpers (React, Solid, WC _parts; htmltemplate parts.html authLink, buttonLink,
  * submit, footLine, addonInput; server link / button macros) and the component index (re-export) files. */
 export type Parts = { kind: "parts"; name: string };
 export type Component = Surface | Message | Pill | Heading | Glyph | Layout | FieldKind | Parts;

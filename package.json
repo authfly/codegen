@@ -3,7 +3,7 @@
   "version": "0.0.0",
   "private": true,
   "license": "Apache-2.0",
-  "description": "Authfly code generation: one spec -> the Authfly layer (skin, middle layer, widgets, brand registry) in 10 targets.",
+  "description": "Authfly code generation: one spec -> the Authfly layer (skin, middle layer, widgets, brand registry) in 9 targets.",
   "type": "module",
   "bin": {
     "authfly-codegen": "src/cli.ts"

@@ -2,9 +2,9 @@
 //   authfly-codegen registry [--check] --root <authkit>
 // Items (names prefixed "authfly-"), built per runtime by `ui8kit build` (authkit tools/registry.sh) from packages/ui/<rt>:
 //   authfly-lib         registry:lib        skin (recipes + wrappers), Lucide glyph data, widget props, theme.css
-//   authfly-components  registry:composite  middle layer (templ: components.templ + generated per-component files): Card, Field, Alert, Badge, LucideIcon, layout, shared widget parts
+//   authfly-components  registry:composite  middle layer (htmltemplate: authfly/*.html): Card, Field, Alert, Badge, LucideIcon, layout, shared widget parts
 //   authfly-<widget>    registry:block      one per widget + its .types.ts (sign-in, sign-up, request, notice, consent, account)
-//   authfly-widgets     registry:block      webcomponent + templ only: all 6 widgets live in one file there (widgets.ts / blocks.templ)
+//   authfly-widgets     registry:block      webcomponent + htmltemplate: all 6 widgets grouped in one block item
 //   authfly             registry:block      JS runtimes: the package entry (authfly.ts; webcomponent also define.ts)
 // UI8Kit primitives are never copied: every item lists the bricks its files import as pinned URLs of
 // @ui8kit/registry@3.3.0 (the version in every ui8kit.lock.json), and the manifest carries meta.primitives.
@@ -14,7 +14,7 @@ import { join, relative } from "path";
 let root = "";
 const VERSION = "3.3.0";
 const VERSIONS: Partial<Record<Rt, string>> = { htmltemplate: "3.7.1" };
-const RUNTIMES = ["react", "vue", "svelte", "solid", "webcomponent", "templ", "htmltemplate", "twig", "latte", "jinja2"] as const;
+const RUNTIMES = ["react", "vue", "svelte", "solid", "webcomponent", "htmltemplate", "twig", "latte", "jinja2"] as const;
 type Rt = (typeof RUNTIMES)[number];
 const WIDGETS = ["sign-in", "sign-up", "request", "notice", "consent", "account"];
 const JS = new Set<Rt>(["react", "vue", "svelte", "solid", "webcomponent"]);
@@ -51,12 +51,6 @@ function layout(rt: Rt): Record<string, { type: string; files: string[]; desc: s
     items["authfly-components"] = { type: "registry:composite", desc: "Authfly middle layer: Card, Field, Alert, Badge, LucideIcon, layout and shared widget parts.",
       files: [...ls("src/components").filter((f) => !f.endsWith("/lucide-icons.ts")),
         ...blocks.filter((f) => !widget.has(f) && !items["authfly-lib"].files.includes(f))] };
-  } else if (rt === "templ") {
-    items["authfly-lib"] = { type: "registry:lib", desc: "Authfly skin (generated recipe tables + wrappers), Lucide glyph data, widget props and attribute helpers.",
-      files: ["authfly/attrs.go", "authfly/lucide_icons.go", "authfly/props.go", "authfly/skin.go", "authfly/skin_recipes_gen.go"] };
-    items["authfly-components"] = { type: "registry:composite", desc: "Authfly middle layer (templ source + generated Go).",
-      files: ["authfly/components.templ", "authfly/components_templ.go",
-        ...ls("authfly").filter((f) => /\/[a-z_]+(\.templ|_templ\.go)$/.test(f) && !/\/(components|blocks|authfly_[a-z_]+)(\.templ|_templ\.go)$/.test(f))] };
   } else if (rt === "htmltemplate") {
     items["authfly-lib"] = { type: "registry:lib", desc: "Authfly skin (generated recipe tables + wrappers), Lucide glyph data, widget props and FuncMap runtime.",
       files: ["authfly/funcs.go", "authfly/lucide_icons.go", "authfly/props.go", "authfly/skin.go", "authfly/skin_recipes_gen.go"] };
@@ -69,12 +63,10 @@ function layout(rt: Rt): Record<string, { type: string; files: string[]; desc: s
     items["authfly-components"] = { type: "registry:composite", desc: "Authfly middle layer macros: Card, Field, Alert, Badge, LucideIcon, layout.",
       files: ls("authfly") };
   }
-  if (rt === "webcomponent" || rt === "templ" || rt === "htmltemplate") {
-    items["authfly-widgets"] = { type: "registry:block", desc: "The 6 Authfly widgets (one source file in this runtime) + their types.",
-      files: rt === "templ"
-        ? ["authfly/blocks.templ", "authfly/blocks_templ.go", ...ls("authfly").filter((f) => /\/authfly_[a-z_]+(\.templ|_templ\.go)$/.test(f))]
-        : rt === "htmltemplate"
-          ? ls("authfly").filter((f) => /\/authfly_[a-z_]+\.html$/.test(f))
+  if (rt === "webcomponent" || rt === "htmltemplate") {
+    items["authfly-widgets"] = { type: "registry:block", desc: "The 6 Authfly widgets (grouped in this runtime) + their types.",
+      files: rt === "htmltemplate"
+        ? ls("authfly").filter((f) => /\/authfly_[a-z_]+\.html$/.test(f))
         : ["src/blocks/widgets.ts", ...WIDGETS.flatMap((w) => [`src/blocks/authfly-${w}.ts`, `src/blocks/authfly-${w}.types.ts`]).filter((f) => existsSync(join(pkg, f)))] };
   } else {
     for (const w of WIDGETS) items[`authfly-${w}`] = { type: "registry:block", desc: `Authfly ${w} widget${JS.has(rt) ? " + its types" : ""}.`, files: widgetFiles(w) };

@@ -153,7 +153,7 @@ const p = withDefaults(defineProps<{ icon: string; tone?: "default" | "destructi
   };
 }
 
-/** Bodies (no header / imports): the WC function, the templ component, the server macros. */
+/** Bodies (no header / imports): the WC function and the server macros. */
 export function messageBodies(c: Message) {
   const P = pascal(c.name), n = camel(c.name), sk = `${camel(c.skin)}Skin`;
   return {
@@ -161,16 +161,6 @@ export function messageBodies(c: Message) {
   const { tone = "default", icon, role, class: className, ...rest } = props;
   const kids = [icon ? lucideIcon(icon) : null, ...(Array.isArray(children) ? children : [children])];
   return renderBox({ role: role ?? (tone === "destructive" ? "alert" : "status"), "aria-live": "polite", "data-slot": "alert", ...rest, class: ${sk}(tone, className) }, kids);
-}
-`,
-    templ: `// ${P}: tone destructive → role=alert, otherwise role=status; aria-live polite.
-templ ${P}(tone, iconName, id, testid, message string) {
-	@box.Box(box.BoxProps{Class: ${P}Skin(tone), Attrs: A("role", map[bool]string{true: "alert", false: "status"}[tone == "destructive"], "aria-live", "polite", "data-slot", "alert", "id", id, "data-testid", testid)}) {
-		if iconName != "" {
-			@LucideIcon(iconName, "")
-		}
-		{ message }
-	}
 }
 `,
     twig: `{%- macro ${n}(tone, icon, id, testid, message) -%}
@@ -199,18 +189,6 @@ export function pillBodies(c: Pill) {
 
 export function ${t}(icon: string, tone: "default" | "destructive" = "default"): Element {
   return renderText({ tag: "span", "data-slot": "icon-badge", class: ${tsk}(tone) }, [lucideIcon(icon, "lg")]);
-}
-`,
-    templ: `templ ${P}(variant, testid, label string) {
-	@text.Text(text.TextProps{Tag: "span", Class: ${P}Skin(variant), Attrs: A("data-slot", "badge", "data-testid", testid)}) {
-		{ label }
-	}
-}
-
-templ ${T}(iconName, tone string) {
-	@text.Text(text.TextProps{Tag: "span", Class: ${T}Skin(tone), Attrs: A("data-slot", "icon-badge")}) {
-		@LucideIcon(iconName, "lg")
-	}
 }
 `,
     twig: `{%- macro ${n}(variant, testid, label) -%}
@@ -301,19 +279,6 @@ export function headingBodies(c: Heading) {
     wc: `export function ${n}(level: 1 | 2 | 3, props: TextElementProps, children: Children): Element {
   const { class: className, ...rest } = props;
   return renderText({ tag: (["h1", "h2", "h3"] as const)[level - 1], ...rest, class: cn(textSkin[level === 1 ? "title" : "subtitle"], className) }, children);
-}
-`,
-    templ: `// ${P}: h1 (title size) or h2/h3 (subtitle size) via the Text primitive.
-templ ${P}(level int, id, role, title string) {
-	if level == 1 {
-		@text.Text(text.TextProps{Tag: "h1", Class: TextTitle, Attrs: A("id", id, "role", role)}) {
-			{ title }
-		}
-	} else {
-		@text.Text(text.TextProps{Tag: "h2", Class: TextSubtitle, Attrs: A("id", id, "role", role)}) {
-			{ title }
-		}
-	}
 }
 `,
     twig: `{%- macro ${m}(level, id, role, title) -%}
@@ -422,15 +387,6 @@ export function ${n}(name: string, size: IconSize = "sm", label?: string, classN
     svg.appendChild(n);
   }
   return renderIcon({ size, label, class: className, "data-lucide": name }, [svg]);
-}
-`,
-    templ: `// ${P}: a Lucide glyph inside the Icon primitive. Size xs|sm|md|lg|xl (default sm).
-templ ${P}(name, size string) {
-	@icon.Icon(icon.IconProps{Size: or(size, "sm"), Attrs: A("data-lucide", name)}) {
-		<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="100%" height="100%" aria-hidden="true" focusable="false">
-			@templ.Raw(lucideInner(name))
-		</svg>
-	}
 }
 `,
     twig: `{%- macro ${m}(name, size) -%}
@@ -607,7 +563,7 @@ export type Justify = keyof typeof justifyCls;
   };
 }
 
-/** layout bodies: WC module body, templ components, server prim (box/text) + layout regions. */
+/** layout bodies: WC module body, server prim (box/text) + layout regions. */
 export function layoutBodies() {
   return {
     wc: `type Gap = "0" | "2" | "4" | "6" | "8";
@@ -626,27 +582,6 @@ export const group = flex("flex min-w-0", "2", "center");
 export function form(props: { action?: string; method?: "get" | "post"; class?: string; [k: string]: unknown }, children: Children): Element {
   const { method = "post", class: className, ...rest } = props;
   return renderForm({ ...rest, method, class: cn("grid gap-4", className) }, children);
-}
-`,
-    templ: `// Stack: vertical flex; gap 0|2|4|6|8 (default 4), align start|center|end|stretch (default stretch).
-templ Stack(gap, align, justify, class string, attrs templ.Attributes) {
-	@box.Box(box.BoxProps{Class: cn("flex flex-col", gapCls[or(gap, "4")], alignCls[or(align, "stretch")], justifyCls[justify], class), Attrs: attrs}) {
-		{ children... }
-	}
-}
-
-// Group: horizontal flex row; gap default 2, align default center.
-templ Group(gap, align, justify, class string, attrs templ.Attributes) {
-	@box.Box(box.BoxProps{Class: cn("flex min-w-0", gapCls[or(gap, "2")], alignCls[or(align, "center")], justifyCls[justify], class), Attrs: attrs}) {
-		{ children... }
-	}
-}
-
-// Form: the Form primitive (method post) with the Authfly grid. The form-level error id goes to each Field.
-templ Form(action, class string, attrs templ.Attributes) {
-	@form.Form(form.FormProps{Action: action, Method: "post", Class: cn("grid gap-4", class), Attrs: attrs}) {
-		{ children... }
-	}
 }
 `,
     twig: { prim: `{%- macro box(tag, class, attrs, children) -%}
@@ -892,72 +827,6 @@ export function field(opts: { label: string; htmlFor: string; hint?: string; err
 /** Hidden input: the value is always emitted (an empty csrf / token included). */
 export const hidden = (name: string, value: string) => input({ type: "hidden", name, value });
 `,
-    "templ/authfly/field.templ": `package authfly
-
-import (
-	"github.com/authfly/authkit/packages/ui/templ/ui/box"
-	"github.com/authfly/authkit/packages/ui/templ/ui/input"
-	"github.com/authfly/authkit/packages/ui/templ/ui/label"
-	"github.com/authfly/authkit/packages/ui/templ/ui/text"
-)
-
-// Hidden: value is always emitted, an empty csrf/token included (InputProps.Value is *string: nil = no attribute).
-templ Hidden(name, value string) {
-	@input.Input(input.InputProps{Type: "hidden", Name: name, Value: &value})
-}
-
-// FieldControl tells the control what to put in aria-describedby / aria-invalid.
-type FieldControl struct{ hint, err, form string; Invalid string }
-
-// Describe returns the control's aria-describedby: own ids + hint + field error + form error.
-func (f FieldControl) Describe(own ...string) string {
-	return describe(append(own, f.hint, f.err, f.form)...)
-}
-
-type FieldProps struct {
-	Label, HtmlFor, Hint, Error, FormError, Class string
-}
-
-func fieldControl(p FieldProps) FieldControl {
-	f := FieldControl{form: p.FormError}
-	if p.Hint != "" {
-		f.hint = p.HtmlFor + "-hint"
-	}
-	if p.Error != "" {
-		f.err = p.HtmlFor + "-error"
-	}
-	if p.Error != "" || p.FormError != "" {
-		f.Invalid = "true"
-	}
-	return f
-}
-
-// Field: label + control(f) + hint + error.
-templ Field(p FieldProps, control func(FieldControl) templ.Component) {
-	@box.Box(box.BoxProps{Class: cn("flex min-w-0 flex-col gap-2", p.Class)}) {
-		@label.Label(label.LabelProps{For: p.HtmlFor, Class: LabelSkin()}) {
-			{ p.Label }
-		}
-		@control(fieldControl(p))
-		if p.Hint != "" {
-			@text.Text(text.TextProps{Class: TextHint, Attrs: A("id", p.HtmlFor+"-hint")}) {
-				{ p.Hint }
-			}
-		}
-		if p.Error != "" {
-			@text.Text(text.TextProps{Class: "text-xs font-semibold text-destructive", Attrs: A("id", p.HtmlFor+"-error")}) {
-				{ p.Error }
-			}
-		}
-	}
-}
-
-// TextInput: Input primitive with the Authfly skin and the Field wiring.
-func TextInput(f FieldControl, typ, name, autocomplete, id string, required bool, own string, extra ...string) templ.Component {
-	return input.Input(input.InputProps{Type: typ, Name: name, ID: id, Required: required, Class: InputSkin(),
-		AriaDescribedBy: f.Describe(own), AriaInvalid: f.Invalid, Attrs: A(append([]string{"autocomplete", autocomplete, "data-testid", "field"}, extra...)...)})
-}
-`,
   };
 }
 
@@ -1169,134 +1038,6 @@ const p = defineProps<{ id: string; error?: string; info?: string }>();
 
 {#if error}<Alert id={\`\${id}-error\`} tone="destructive" icon="circle-alert" data-testid="authfly-error">{error}</Alert>{/if}
 {#if info}<Alert tone="default" icon="info" data-testid="authfly-info">{info}</Alert>{/if}
-`,
-    "templ/authfly/components.templ": `// Authfly middle layer for templ (generated: card, alert, badge, title, lucide_icon, layout, field .templ): WidgetHead, Messages,
-// composed from the UI8Kit 3 primitives (ui/*) with class recipes from skin.go. Text is always passed as props
-// (escaped by templ), never as raw children HTML.
-package authfly
-
-import (
-	"github.com/authfly/authkit/packages/ui/templ/ui/text"
-)
-
-// WidgetHead: title + lead (+ children), used by every widget.
-templ WidgetHead(id, title, lead, align, role string) {
-	@Stack("2", or(align, "start"), "", "", A("role", role)) {
-		@Title(1, id+"-title", "", title)
-		@text.Text(text.TextProps{Class: TextMuted}) {
-			{ lead }
-		}
-		{ children... }
-	}
-}
-
-templ Messages(id, err, info string) {
-	if err != "" {
-		@Alert("destructive", "circle-alert", id+"-error", "authfly-error", err)
-	}
-	if info != "" {
-		@Alert("default", "info", "", "authfly-info", info)
-	}
-}
-`,
-    "templ/authfly/blocks.templ": `// The Authfly widgets on UI8Kit 3 primitives for templ (all six widgets are generated: authfly_<name>.templ; this file keeps their shared helpers). Props keep the xgen templ API (see props.go);
-// markup mirrors packages/ui/react/src/blocks one to one.
-package authfly
-
-import (
-	"github.com/authfly/authkit/packages/ui/templ/ui/button"
-	"github.com/authfly/authkit/packages/ui/templ/ui/link"
-	"github.com/authfly/authkit/packages/ui/templ/ui/text"
-)
-
-func field(f func(FieldControl) templ.Component) func(FieldControl) templ.Component { return f }
-
-templ authLink(href, class, testid, label string) {
-	@link.Link(link.LinkProps{Href: href, Class: class, Attrs: A("data-testid", testid)}) {
-		{ label }
-	}
-}
-
-templ buttonLink(href, class, testid, label string) {
-	@button.Button(button.ButtonProps{Href: href, Class: class, Attrs: A("data-testid", testid)}) {
-		{ label }
-	}
-}
-
-templ submit(class, testid, label string) {
-	@button.Button(button.ButtonProps{Type: "submit", Class: class, Attrs: A("data-testid", testid)}) {
-		{ label }
-	}
-}
-
-templ footLine(lead, href, testid, label string) {
-	@text.Text(text.TextProps{Class: TextMuted}) {
-		{ lead }{ " " }
-		@authLink(href, LinkSkin(), testid, label)
-	}
-}
-
-// addonInput: the input + a muted addon text (e.g. the mail domain) in a Group; the addon is rendered and linked via
-// aria-describedby only when non-blank (generated widgets: Field addon in authfly/codegen).
-templ addonInput(f FieldControl, typ, name, autocomplete, inputID string, required bool, addonID, addon, testid string) {
-	@Group("2", "", "", "", nil) {
-		@TextInput(f, typ, name, autocomplete, inputID, required, when(addon != "", addonID))
-		if addon != "" {
-			@text.Text(text.TextProps{Tag: "span", Class: TextMuted, Attrs: A("id", addonID, "data-testid", testid)}) {
-				{ addon }
-			}
-		}
-	}
-}
-`,
-    "react/src/components/index.ts": `export * from "./alert";
-export * from "./badge";
-export * from "./card";
-export * from "./field";
-export * from "./layout";
-export * from "./lucide-icon";
-export * from "./title";
-`,
-    "solid/src/components/index.ts": `export * from "./alert";
-export * from "./badge";
-export * from "./card";
-export * from "./field";
-export * from "./layout";
-export * from "./lucide-icon";
-export * from "./title";
-`,
-    "vue/src/components/index.ts": `export { default as Alert } from "./Alert.vue";
-export { default as Badge } from "./Badge.vue";
-export { default as Card } from "./Card.vue";
-export { default as Field } from "./Field.vue";
-export { default as Form } from "./Form.vue";
-export { default as Group } from "./Group.vue";
-export { default as IconBadge } from "./IconBadge.vue";
-export { default as LucideIcon } from "./LucideIcon.vue";
-export { default as Stack } from "./Stack.vue";
-export { default as Title } from "./Title.vue";
-export { FormErrorKey } from "./context";
-`,
-    "svelte/src/components/index.ts": `export { default as Alert } from "./Alert.svelte";
-export { default as Badge } from "./Badge.svelte";
-export { default as Card } from "./Card.svelte";
-export { default as Field } from "./Field.svelte";
-export { default as Form } from "./Form.svelte";
-export { default as Group } from "./Group.svelte";
-export { default as IconBadge } from "./IconBadge.svelte";
-export { default as LucideIcon } from "./LucideIcon.svelte";
-export { default as Stack } from "./Stack.svelte";
-export { default as Title } from "./Title.svelte";
-`,
-    "webcomponent/src/components/index.ts": `// Authfly middle layer for light-DOM web components: render functions over the UI8Kit 3 *.wc.ts primitives.
-// Every function returns a real Element (no shadow DOM); classes come from skin/skin.ts (tokens only).
-export { alert } from "./alert";
-export { badge, iconBadge } from "./badge";
-export { card } from "./card";
-export { field, hidden, type FieldControl } from "./field";
-export { form, group, stack, type FlexProps } from "./layout";
-export { lucideIcon } from "./lucide-icon";
-export { title } from "./title";
 `,
   };
 }
@@ -1517,7 +1258,7 @@ func Render(name string, data any) (template.HTML, error) {
 	return template.HTML(b.String()), nil
 }
 
-// Typed widget renderers (same prop structs as templ, returning template.HTML).
+// Typed widget renderers (returning template.HTML).
 func AuthflySignIn(p AuthflySignInProps) (template.HTML, error)   { return Render("authfly_sign_in", p) }
 func AuthflySignUp(p AuthflySignUpProps) (template.HTML, error)   { return Render("authfly_sign_up", p) }
 func AuthflyRequest(p AuthflyRequestProps) (template.HTML, error) { return Render("authfly_request", p) }
