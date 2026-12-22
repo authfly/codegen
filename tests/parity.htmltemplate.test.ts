@@ -51,7 +51,7 @@ function normalizeHtml(html: string): string {
 }
 
 describe.skipIf(!AUTHKIT || !goAvailable)("htmltemplate parity with React", () => {
-  const authkit = AUTHKIT!;
+  const authkit = resolve(AUTHKIT!);
   const htPkg = join(authkit, "packages/ui/htmltemplate");
   const reactPkg = join(authkit, "packages/ui/react");
   const statesPath = join(reactPkg, "tests/states.json");
